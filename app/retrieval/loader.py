@@ -7,18 +7,31 @@ import numpy as np
 
 from app.retrieval.index import SegmentIndex
 from app.retrieval.rerank import CrossEncoderReranker
+from app.sample import SAMPLE
 
-_DEFAULT_INDEX_DIR = "data/index/demo"
-_SEGMENTS_FILE = "segments.pkl"
+
+def index_dir() -> Path:
+    return Path(os.getenv("INDEX_DIR", str(SAMPLE))).resolve()
+
+
+def media_path() -> Path | None:
+    explicit = os.getenv("MEDIA_PATH")
+    if explicit:
+        return Path(explicit).resolve()
+    if index_dir() == SAMPLE.resolve():
+        return SAMPLE / "audio.wav"
+    return None
 
 
 @functools.lru_cache(maxsize=1)
 def get_index() -> SegmentIndex | None:
-    """Load and cache the SegmentIndex; returns None when no saved index exists."""
-    index_dir = Path(os.getenv("INDEX_DIR", _DEFAULT_INDEX_DIR))
-    if not (index_dir / _SEGMENTS_FILE).exists():
+    directory = index_dir()
+    if not all((directory / name).is_file() for name in ("segments.pkl", "index.faiss")):
         return None
-    return SegmentIndex.load(index_dir)
+    try:
+        return SegmentIndex.load(directory)
+    except Exception:
+        return None
 
 
 def get_embed_fn() -> Callable[[str], np.ndarray]:

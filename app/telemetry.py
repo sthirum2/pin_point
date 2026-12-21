@@ -13,17 +13,24 @@ def _log_path() -> Path:
 
 
 def log_retrieval(
-    query: str,
+    query: str | None,
     results: list[SearchResult],
     reranked: bool,
     k: int,
+    *,
+    elapsed_ms: float | None = None,
+    candidates: int | None = None,
 ) -> None:
+    if not os.getenv("LOG_PATH"):
+        return
     try:
         path = _log_path()
         path.parent.mkdir(parents=True, exist_ok=True)
         record = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "query": query,
+            **({"query": query} if query is not None else {}),
+            "elapsed_ms": elapsed_ms,
+            "candidates": candidates,
             "k": k,
             "reranked": reranked,
             "results": [
