@@ -1,4 +1,6 @@
 """Run from the repository root with python -m scripts.benchmark."""
+import subprocess
+import sys
 from statistics import median
 from time import perf_counter
 
@@ -12,7 +14,7 @@ from app.retrieval.index import SegmentIndex
 from app.retrieval.rerank import CrossEncoderReranker
 
 
-def main():
+def measure(mode):
     torch.set_num_threads(4)
     index = SegmentIndex.load("data/index/real")
     labels = load_labeled_set("data/eval/queries.json")
@@ -34,25 +36,33 @@ def main():
             hits = rerank(hits, query)
         return [r.segment.id for r in hits]
 
-    for mode in ("tfidf", "faiss", "cross"):
-        start = perf_counter()
-        retrieve(labels[0]["query"], mode, 10)
-        print(mode, "first ms", round(1000 * (perf_counter() - start), 2), flush=True)
-        for depth in (10, 20, 50):
-            if depth > len(segments):
-                continue
-            times, rr, recall, ndcg = [], [], [], []
-            for row in labels:
-                start = perf_counter()
-                ranked = retrieve(row["query"], mode, depth)
-                times.append(1000 * (perf_counter() - start))
-                relevant = row["relevant_ids"]
-                rr.append(mrr(relevant, ranked[:5]))
-                recall.append(recall_at_k(relevant, ranked, 5))
-                ndcg.append(ndcg_at_k(relevant, ranked, 5))
-            print(mode, depth, *(round(sum(x)/len(x), 4) for x in (rr, recall, ndcg)),
-                  "median ms", round(median(times), 3), flush=True)
+    start = perf_counter()
+    retrieve(labels[0]["query"], mode, 10)
+    print(mode, "first ms", round(1000 * (perf_counter() - start), 2))
+    print("mode depth MRR@depth MRR@5 Recall@5 nDCG@5 median_ms")
+    for depth in (10, 20, 50):
+        if depth > len(segments):
+            print("Skipping unsupported depth", depth)
+            continue
+        times, full, rr, recall, ndcg = [], [], [], [], []
+        for row in labels:
+            start = perf_counter()
+            ranked = retrieve(row["query"], mode, depth)
+            times.append(1000 * (perf_counter() - start))
+            relevant = row["relevant_ids"]
+            full.append(mrr(relevant, ranked))
+            rr.append(mrr(relevant, ranked[:5]))
+            recall.append(recall_at_k(relevant, ranked, 5))
+            ndcg.append(ndcg_at_k(relevant, ranked, 5))
+        print(mode, depth, *(round(sum(x)/len(x), 4) for x in (full, rr, recall, ndcg)),
+              round(median(times), 3))
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 1:
+        for name in ("tfidf", "faiss", "cross"):
+            subprocess.run([sys.executable, "-m", "scripts.benchmark", name], check=True)
+    elif sys.argv[1:] in (["tfidf"], ["faiss"], ["cross"]):
+        measure(sys.argv[1])
+    else:
+        raise SystemExit("Expected tfidf, faiss or cross")
