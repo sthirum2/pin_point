@@ -14,14 +14,20 @@ def main(url):
         page.goto(url)
         page.wait_for_selector("#pin", timeout=20000)
         page.wait_for_function("Number.isFinite(document.querySelector('#pin audio').duration)")
-        for rerank in (False, True):
+        assert not page.locator("#hybrid").is_checked()
+        for hybrid, rerank in ((False, False), (False, True), (True, False), (True, True)):
+            page.locator("#hybrid").set_checked(hybrid)
             page.locator("#rerank").set_checked(rerank)
             page.select_option("#count", "3")
             with page.expect_response("**/search", timeout=120000) as response:
                 page.locator(".examples button").nth(1).click()
             rows = response.value.json()
             assert response.value.ok, rows
+            payload = response.value.request.post_data_json
+            assert payload["hybrid"] == hybrid and payload["rerank"] == rerank
             page.wait_for_selector("#hits article")
+            mode = ("Hybrid" if hybrid else "Semantic") + (" + reranked" if rerank else "")
+            assert mode in page.locator("#status").inner_text()
             assert page.locator("#hits article").count() == len(rows) == 3
             assert page.locator("#hits p").first.inner_text() == rows[0]["text"]
             assert "Polaris" in rows[0]["text"]
@@ -33,7 +39,7 @@ def main(url):
                 return !a.paused && !a.seeking && a.currentTime > t + 0.1;
             }""", arg=start, timeout=5000)
             actual = page.locator("#pin audio").evaluate("a => {a.pause();return a.currentTime}")
-            print("rerank", rerank, "expected", start, "observed", actual)
+            print("hybrid", hybrid, "rerank", rerank, "expected", start, "observed", actual)
             assert abs(actual-start) < 1
         for name, width in (("desktop", 1200), ("mobile", 390)):
             page.set_viewport_size({"width": width, "height": 960})

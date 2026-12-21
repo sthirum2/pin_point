@@ -2,6 +2,7 @@ import functools
 import os
 from collections.abc import Callable
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 
@@ -23,9 +24,17 @@ def media_path() -> Path | None:
     return None
 
 
-@functools.lru_cache(maxsize=1)
+_load_lock = Lock()
+
+
 def get_index() -> SegmentIndex | None:
-    directory = index_dir()
+    # lru_cache alone permits duplicate loads on concurrent cold requests.
+    with _load_lock:
+        return _load_index(index_dir())
+
+
+@functools.lru_cache(maxsize=1)
+def _load_index(directory: Path) -> SegmentIndex | None:
     if not all((directory / name).is_file() for name in ("segments.pkl", "index.faiss")):
         return None
     try:

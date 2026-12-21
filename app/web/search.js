@@ -52,6 +52,7 @@ form.onsubmit = async event => {
     status.textContent = "Enter a question first.";
     return;
   }
+  const hybrid = find("#hybrid").checked;
   const rerank = find("#rerank").checked;
   const k = Number(find("#count").value);
   const start = performance.now();
@@ -60,7 +61,7 @@ form.onsubmit = async event => {
   try {
     const response = await fetch("/search", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({q, k, candidates: 10, rerank}),
+      body: JSON.stringify({q, k, candidates: 10, rerank, hybrid}),
       signal: AbortSignal.timeout(120000)
     });
     if (!response.ok) {
@@ -71,7 +72,7 @@ form.onsubmit = async event => {
     const rows = await response.json();
     rows.forEach(render);
     status.textContent = rows.length ? rows.length + (rows.length === 1 ? " match" : " matches") + "   /   " +
-      (rerank ? "Reranked" : "Semantic") + "   ·   " + Math.round(performance.now()-start) + " ms" :
+      (hybrid ? "Hybrid" : "Semantic") + (rerank ? " + reranked" : "") + "   ·   " + Math.round(performance.now()-start) + " ms" :
       "No matches found. Try another question.";
   } catch (error) {
     status.textContent = error.name === "TimeoutError" ? "Search timed out. Try again after the model loads." :

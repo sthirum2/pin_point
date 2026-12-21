@@ -20,6 +20,7 @@ def log_retrieval(
     *,
     elapsed_ms: float | None = None,
     candidates: int | None = None,
+    hybrid: bool = False,
 ) -> None:
     if not os.getenv("LOG_PATH"):
         return
@@ -31,6 +32,7 @@ def log_retrieval(
             **({"query": query} if query is not None else {}),
             "elapsed_ms": elapsed_ms,
             "candidates": candidates,
+            "hybrid": hybrid,
             "k": k,
             "reranked": reranked,
             "results": [

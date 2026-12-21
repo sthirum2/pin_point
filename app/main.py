@@ -7,7 +7,6 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import SearchResult
 from app.retrieval.index import SegmentIndex
 from app.retrieval.loader import get_embed_fn, get_index, get_reranker, media_path
 from app.retrieval.rerank import CrossEncoderReranker
@@ -27,6 +26,7 @@ class SearchRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=20)
     candidates: int = Field(default=20, ge=1, le=50)
     rerank: bool = False
+    hybrid: bool = False
 
     @model_validator(mode="after")
     def validate_depth(self):
@@ -66,7 +66,10 @@ def retrieve(
     started = perf_counter()
     try:
         vec = embed_fn(request.q)
-        results: list[SearchResult] = index.query(vec, k=request.candidates)
+        if request.hybrid:
+            results = index.hybrid_query(request.q, vec, k=request.candidates)
+        else:
+            results = index.query(vec, k=request.candidates)
         if request.rerank:
             results = reranker(results, request.q)
         results = results[:request.k]
@@ -79,7 +82,7 @@ def retrieve(
         raise HTTPException(503, "Search unavailable. Check the models and index.") from exc
     log_retrieval(None, results, request.rerank, request.k,
                   elapsed_ms=round((perf_counter() - started) * 1000, 2),
-                  candidates=request.candidates)
+                  candidates=request.candidates, hybrid=request.hybrid)
     return matches
 
 
