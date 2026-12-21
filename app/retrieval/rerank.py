@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from sentence_transformers import CrossEncoder
 
-from app.models import SearchResult
+from app.models import SearchResult, Segment
 
 _MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
@@ -32,12 +32,18 @@ class CrossEncoderReranker:
         model_name: str = _MODEL_NAME,
         top_n: int | None = None,
         scorer: ScorerFn | None = None,
+        previous: dict[tuple[str, str], str] | None = None,
     ) -> None:
+        self._previous = previous or {}
         self._model_name = model_name
         self._top_n = top_n
         self._scorer = scorer
 
     # ── internal scoring ──────────────────────────────────────────────────────
+
+    def _passage(self, segment: Segment) -> str:
+        before = self._previous.get((segment.video_id, segment.id))
+        return f"{before}\n{segment.text}" if before else segment.text
 
     def _score(self, pairs: list[tuple[str, str]]) -> list[float]:
         if self._scorer is not None:
@@ -61,7 +67,7 @@ class CrossEncoderReranker:
         if not results:
             return []
 
-        pairs = [(query, r.segment.text) for r in results]
+        pairs = [(query, self._passage(r.segment)) for r in results]
         scores = self._score(pairs)
 
         ranked = sorted(zip(scores, results), key=lambda x: x[0], reverse=True)
