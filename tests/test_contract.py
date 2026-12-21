@@ -1,8 +1,12 @@
+import json
+from unittest.mock import Mock
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.retrieval.loader import get_embed_fn, get_index, media_path
+from app.models import SearchResult, Segment
+from app.retrieval.loader import get_embed_fn, get_index, get_reranker, media_path
 from app.sample import SAMPLE
 
 
@@ -45,3 +49,25 @@ def test_model_failure(client, monkeypatch):
     response = client.post("/search", json={"q": "hello"})
     assert response.status_code == 503
     assert "sensitive" not in response.text
+
+
+def test_shortlist_and_private_log(client, monkeypatch, tmp_path):
+    log = tmp_path / "events.jsonl"
+    monkeypatch.setenv("LOG_PATH", str(log))
+    index = Mock()
+    index.query.return_value = [
+        SearchResult(Segment(str(i), "v", i, i+1, "private passage"), 0.5)
+        for i in range(3)
+    ]
+    overrides = app.dependency_overrides
+    monkeypatch.setitem(overrides, get_index, lambda: index)
+    monkeypatch.setitem(overrides, get_embed_fn, lambda: lambda q: q)
+    monkeypatch.setitem(overrides, get_reranker, lambda: lambda rows, _: rows[::-1])
+    response = client.post("/search", json={
+        "q": " private question ", "k": 1, "candidates": 3, "rerank": True
+    })
+    index.query.assert_called_once_with("private question", k=3)
+    assert [hit["segment_id"] for hit in response.json()] == ["2"]
+    raw = log.read_text()
+    assert "private" not in raw
+    assert json.loads(raw)["elapsed_ms"] >= 0

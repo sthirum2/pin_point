@@ -41,7 +41,7 @@ def main(url):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=f"docs/{name}.png", full_page=True)
         for body, expected in [([], "No matches"), ({"detail": "Index unavailable"}, "Index unavailable"),
-                               ([dict(rows[0], text="<img src=x onerror=alert(1)>")], "1 matches")]:
+                               ([dict(rows[0], text="<img src=x onerror=alert(1)>")], "1 match")]:
             page.route("**/search", lambda route: route.fulfill(
                 json=body, status=503 if isinstance(body, dict) else 200), times=1)
             page.locator(".bar button").click()

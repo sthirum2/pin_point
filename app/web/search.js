@@ -5,6 +5,10 @@ const status = find("#status");
 const hits = find("#hits");
 const player = find("audio,video");
 
+if (player) player.addEventListener("error", () => {
+  status.textContent = "Recording unavailable. Check MEDIA_PATH and the media format.";
+});
+
 function clock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 }
@@ -66,7 +70,7 @@ form.onsubmit = async event => {
     }
     const rows = await response.json();
     rows.forEach(render);
-    status.textContent = rows.length ? rows.length + " matches   /   " +
+    status.textContent = rows.length ? rows.length + (rows.length === 1 ? " match" : " matches") + "   /   " +
       (rerank ? "Reranked" : "Semantic") + "   ·   " + Math.round(performance.now()-start) + " ms" :
       "No matches found. Try another question.";
   } catch (error) {
