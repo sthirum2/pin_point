@@ -19,7 +19,7 @@ $env:OMP_NUM_THREADS = "4"
 
 Open [Pin-Point](http://127.0.0.1:7860) or [API docs](http://127.0.0.1:7860/docs). Stop with Ctrl+C. Set `$env:PORT="7861"` if the port is busy.
 
-The first launch synthesizes ten original passages with Windows System.Speech, joins the WAV clips, and builds a matched index under ignored `data/local/night`. Audio stays on your machine. The first embedding and first rerank need internet for public weights. No API keys or database are needed. After both are cached, set `$env:HF_HUB_OFFLINE="1"` for disconnected use. Windows may store extra copies of downloaded files without symlink support.
+The first default launch synthesizes ten original passages with Windows System.Speech, joins the WAV clips, and builds a matched index under ignored `data/local/night`. Audio stays on your machine. The first embedding and first rerank need internet for public weights. No API keys or database are needed. After both are cached, set `$env:HF_HUB_OFFLINE="1"` for disconnected use. Windows may store extra copies of downloaded files without symlink support.
 
 ### One-minute demo
 
@@ -39,7 +39,7 @@ $env:INDEX_DIR = "data/index/real"
 
 This mode is transcript-only by default. The repository supplies no clear redistribution license for the interview audio. No remote recording is fetched. For a recording you are authorized to use, set `MEDIA_PATH` to its matching local WAV, MP3, M4A, OGG, MP4 or WebM file. Browser codec support varies. Pairing external files and timing is the operator’s responsibility. The built-in script in [app/sample.py](app/sample.py) is original demo copy and the locally synthesized waveform is excluded from Git.
 
-To restore the default in PowerShell, run `Remove-Item Env:INDEX_DIR,Env:MEDIA_PATH -ErrorAction SilentlyContinue`. Run `.\.venv\Scripts\python.exe -m app.sample` to rebuild the sample after a voice or script change. Only load trusted indexes. Pickle deserialization can execute code.
+To restore the default in PowerShell, run `Remove-Item Env:INDEX_DIR,Env:MEDIA_PATH -ErrorAction SilentlyContinue`. Run `.\.venv\Scripts\python.exe -m app.sample` to rebuild the sample after a voice or script change. Only load trusted local FAISS and pickle files. Pickle deserialization can execute code. A matching vector count cannot prove the transcript order or provenance. Restart after replacing any index or media files.
 
 ## Architecture
 
@@ -54,6 +54,10 @@ flowchart LR
     F --> Q[Normalized query vector]
     Q --> I
     I --> C[Candidate list]
+    F -->|optional hybrid| L[Cached TF-IDF]
+    L --> H[Reciprocal rank fusion]
+    I --> H
+    H --> C
     C -->|optional| R[Cross-encoder]
     R --> K[Top k matches]
     C -->|baseline| K
@@ -66,6 +70,14 @@ The UI submits JSON such as `{"q":"Where is Polaris?","k":3,"candidates":10,"rer
 Invalid requests return 422. An unavailable index or inference failure returns 503. The UI waits up to 120 seconds, which does not cancel server computation. Nearest-neighbor search can return weak matches for unrelated questions. No relevance threshold has been calibrated.
 
 Access logging is disabled in the local launcher. Set `LOG_PATH=data/logs/events.jsonl` to opt into timing, candidate depth, rank, IDs and scores. The search route omits question and transcript text. Keep logs local. Existing Git history still contains legacy evaluation logs.
+
+### Optional hybrid retrieval
+
+Check **Hybrid (keywords + semantic)** or include `"hybrid": true` in POST /search or `hybrid=true` on GET /search. Both flags default to false. Reranking works independently with either retrieval mode. The response schema and timestamp behavior stay the same.
+
+Each loaded index fits its TF-IDF vocabulary and sparse matrix on the first hybrid request. A lock protects initialization. Rebuilding the index clears the lexical cache. Both retrievers return up to `candidates` passages. Each contributes 1/(60 + rank) per passage using one-based ranks. The app orders equal totals by segment ID, retains at most `candidates`, optionally reranks, then returns up to k. Hybrid scores are fusion totals unless the vocabulary is empty or the query has no known terms, in which case the dense results and scores pass through. With reranking, the returned scores come from the cross-encoder.
+
+See the [hybrid audit](analysis/retrieval/report.md) and [previous-turn experiment](analysis/retrieval/context.md). Previous-turn scoring is available only in the offline experiment.
 
 ## Evaluation
 
@@ -97,7 +109,7 @@ $tmp = Join-Path $env:TEMP ("pinpytest-" + [guid]::NewGuid())
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-115 automated tests passed. For optional browser verification, start the default demo, then in another shell install Playwright in the virtual environment with `.\.venv\Scripts\python.exe -m pip install playwright`. Run `.\.venv\Scripts\python.exe -m scripts.check_browser` with Microsoft Edge installed. This regenerates both screenshots. It checks real inference, seeking and playback advancement, then simulates empty responses, service failures and hostile text.
+127 automated tests passed. For optional browser verification, start the default demo, then in another shell install Playwright in the virtual environment with `.\.venv\Scripts\python.exe -m pip install playwright`. Run `.\.venv\Scripts\python.exe -m scripts.check_browser` with Microsoft Edge installed. This regenerates both screenshots. It checks real inference, seeking and playback advancement, then simulates empty responses, service failures and hostile text.
 
 ## Scope and hosting
 
