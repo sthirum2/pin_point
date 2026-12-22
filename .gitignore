@@ -214,5 +214,12 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+data/logs/
+data/local/
+.env.*
+!.env.example
+*.pem
+*.key
+
 # Streamlit
 .streamlit/secrets.toml

@@ -1,0 +1,29 @@
+<main id="pin">
+  <header><strong><i>⌖</i> Pin-Point</strong><span>Semantic search</span></header>
+  <section class="record">
+    <svg viewBox="0 0 360 170" aria-hidden="true">
+      <circle cx="224" cy="78" r="65" fill="#ffcd85"/>
+      <circle cx="199" cy="62" r="58" fill="#242949"/>
+      <path d="M30 170L154 99 190 122 270 68 360 117V170" fill="#7067bc"/>
+      <path d="M0 170L115 133 164 149 240 116 276 131 360 94V170" fill="#443e82"/>
+      <path d="M0 170L130 160 205 146 288 155 360 122V170" fill="#141933"/>
+      <path d="M70 44l28 17 42-31 18 16" stroke="#a6abff" fill="none"/>
+      <g fill="white"><circle cx="70" cy="44" r="3"/><circle cx="98" cy="61" r="3"/>
+      <circle cx="140" cy="30" r="3"/><circle cx="158" cy="46" r="3"/>
+      <path d="M312 20l2 9 9 2-9 2-2 9-2-9-9-2 9-2z"/></g>
+    </svg>
+    <small>SERIES</small><h1>TITLE</h1>PLAYER
+  </section>
+  <form>
+    <label for="question">Find a moment</label>
+    <div class="bar"><input id="question" required maxlength="400" placeholder="Ask about the recording…" autocomplete="off"><button>Search ↗</button></div>
+    <div class="examples">EXAMPLES</div>
+    <div class="options">
+      <label><input type="checkbox" id="hybrid"> Hybrid (keywords + semantic)</label>
+      <label><input type="checkbox" id="rerank"> Rerank with cross-encoder</label>
+      <label>Results <select id="count"><option>3</option><option selected>5</option><option>10</option></select></label>
+    </div>
+  </form>
+  <div role="status" id="status">Search or choose a question to explore the transcript.</div>
+  <div id="hits"></div>
+</main>

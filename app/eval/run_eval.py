@@ -7,7 +7,7 @@ from app.eval.metrics import mrr as _mrr
 from app.eval.metrics import ndcg_at_k, recall_at_k
 from app.models import SearchResult
 from app.retrieval.index import SegmentIndex
-from app.telemetry import log_retrieval
+
 
 type EmbedFn = Callable[[str], np.ndarray]
 type RerankerFn = Callable[[list[SearchResult], str], list[SearchResult]]
@@ -20,6 +20,7 @@ def evaluate(
     embed_query_fn: EmbedFn,
     k_values: tuple[int, ...] = (1, 5, 10),
     reranker: RerankerFn | None = None,
+    candidates: int | None = None,
 ) -> EvalReport:
     """Score the retrieval pipeline against a labeled query set.
 
@@ -29,6 +30,8 @@ def evaluate(
         raise ValueError("labeled_set is empty")
 
     max_k = max(k_values)
+    if candidates is not None and candidates < max_k:
+        raise ValueError("Candidate depth must cover all cutoffs")
 
     accum: dict[str, list[float]] = {
         **{f"recall@{k}": [] for k in k_values},
@@ -41,14 +44,12 @@ def evaluate(
         relevant: list[str] = item["relevant_ids"]
 
         vec = embed_query_fn(query)
-        results = index.query(vec, k=max_k)
+        results = index.query(vec, k=candidates or max_k)
 
         if reranker is not None:
             results = reranker(results, query)
 
-        log_retrieval(query, results, reranked=reranker is not None, k=max_k)
-
-        retrieved_ids = [r.segment.id for r in results]
+        retrieved_ids = [r.segment.id for r in results[:max_k]]
 
         for k in k_values:
             accum[f"recall@{k}"].append(recall_at_k(relevant, retrieved_ids, k))

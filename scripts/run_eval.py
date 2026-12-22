@@ -28,6 +28,7 @@ def main() -> None:
         action="store_true",
         help="Apply CrossEncoderReranker after bi-encoder retrieval.",
     )
+    parser.add_argument("--candidates", type=int, default=10)
     args = parser.parse_args()
 
     print(f"Loading index from {args.index_dir!r} …", flush=True)
@@ -44,7 +45,7 @@ def main() -> None:
     else:
         print("Mode: bi-encoder only (baseline)", flush=True)
 
-    report = evaluate(index, labeled_set, embed_query, reranker=reranker)
+    report = evaluate(index, labeled_set, embed_query, k_values=(5,), reranker=reranker, candidates=args.candidates)
     print_report(report)
 
 

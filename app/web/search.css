@@ -1,0 +1,42 @@
+body, .gradio-container, gradio-app {background:#f6f6fb!important}
+#pin {max-width:920px;margin:auto;padding:12px 18px 60px;color:#1d223d;font:16px/1.5 "Segoe UI",sans-serif;color-scheme:light}
+#pin header,#pin .options,#pin .bar,#pin article,#pin .examples {display:flex;align-items:center;gap:12px}
+#pin header,#pin .options {justify-content:space-between;color:#535878;font-size:14px;flex-wrap:wrap}
+#pin header {margin-bottom:22px}
+#pin strong {font-size:24px;letter-spacing:-1px;color:#191e3c}
+#pin i {color:#6352ce;font: bold 30px sans-serif}
+#pin .record {position:relative;isolation:isolate;background:#242949;color:white;border-radius:22px;overflow:hidden;padding:32px}
+#pin svg {position:absolute;right:0;bottom:0;width:42%;z-index:-1}
+#pin small {font:600 12px/1.45 "Segoe UI",sans-serif;letter-spacing:1px;color:#64618a;white-space:pre-wrap}
+#pin .record small {text-transform:uppercase;color:#d2caff}
+#pin h1 {font:600 clamp(24px,3vw,33px)/1.2 "Segoe UI",sans-serif;color:white;letter-spacing:-1px;margin:9px 0 22px}
+#pin audio {width:59%;height:44px}
+#pin video {width:100%;max-height:320px}
+#pin form {padding:26px 0 18px;border-bottom:1px solid #dcdeeb}
+#pin form>label {font-weight:650;font-size:20px}
+#pin .bar {background:white;border:1px solid #cbcce1;border-radius:16px;padding:7px;margin:12px 0;box-shadow:0 4px 16px #23245209}
+#pin .bar:focus-within {outline:2px solid #998ceb}
+#pin #question {min-width:0;flex:1;background:white;color:#222743;border:none;box-shadow:none;font:inherit;padding:0 10px}
+#pin button,#pin article span {background:#5945bf;color:white;font-weight:600;border-radius:10px;padding:12px 22px;cursor:pointer;white-space:nowrap}
+#pin button:hover {filter:brightness(.92)}
+#pin button:disabled {opacity:.6}
+#pin .examples {flex-wrap:wrap;gap:7px}
+#pin .examples button {font-size:13px;font-weight:500;padding:6px 12px;background:#ebe8fc;color:#503ba6;border-radius:20px}
+#pin .options {margin-top:18px}
+#pin .options label {display:flex;gap:8px;align-items:center;cursor:pointer}
+#pin input[type=checkbox] {appearance:auto;accent-color:#5945bf;width:16px;height:16px}
+#pin select {appearance:auto;background:white;border:1px solid #dadaea;border-radius:7px;padding:4px 10px;color:#242949}
+#pin #status {margin:18px 0;font-size:14px;color:#585d79;white-space:pre-wrap}
+#pin article {background:white;border-radius:16px;border:1px solid #e4e4f0;padding:18px;margin:10px 0;align-items:flex-start;gap:18px}
+#pin article.active {border-color:#7862da}
+#pin article button,#pin article span {color:#503ba6;background:#efedff;padding:8px 12px;font-size:14px}
+#pin article p {margin:4px 0 0;overflow-wrap:anywhere;color:#242949}
+@media(max-width:650px){
+  #pin {padding:0 0 40px}
+  #pin .record {padding:20px}
+  #pin svg {opacity:.3;width:70%}
+  #pin audio {width:100%}
+  #pin article {gap:10px;padding:12px;flex-direction:column}
+  #pin .bar button {padding:10px}
+  #pin #question {padding:4px}
+}
